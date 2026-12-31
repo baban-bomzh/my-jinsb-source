@@ -1,0 +1,63 @@
+{
+  "name": "My jinsb Source",
+  "description": "Мой источник со скриптами для jinsb.",
+  "packages": [
+    {
+      "id": "com.myname.dynamicnotch",
+      "name": "Dynamic Notch",
+      "version": "0.2.0",
+      "author": "Me",
+      "section": "Status Bar",
+      "description": "Динамическая шторка для iPhone 11 (notch) с плавной анимацией.",
+      "prefs": [
+        {
+          "key": "enabled",
+          "title": "Включить шторку",
+          "kind": "switch",
+          "default": true
+        },
+        {
+          "key": "notchWidth",
+          "title": "Ширина в покое (пт)",
+          "kind": "slider",
+          "default": 224,
+          "min": 180,
+          "max": 280,
+          "step": 2
+        },
+        {
+          "key": "topOffset",
+          "title": "Смещение сверху (пт)",
+          "kind": "slider",
+          "default": 0,
+          "min": -10,
+          "max": 24,
+          "step": 1
+        },
+        {
+          "key": "expandedHeight",
+          "title": "Высота при раскрытии (пт)",
+          "kind": "slider",
+          "default": 104,
+          "min": 64,
+          "max": 180,
+          "step": 4
+        },
+        {
+          "key": "animDuration",
+          "title": "Длительность анимации (сек × 100)",
+          "kind": "slider",
+          "default": 36,
+          "min": 18,
+          "max": 70,
+          "step": 2
+        },
+        {
+          "kind": "note",
+          "title": "Тест для iPhone 11 (414x896 pt)."
+        }
+      ],
+      "script": "let enabled=true,notchWidth=224,topOffset=0,expandedHeight=104,animDuration=.36,expanded=false,panel=null,label=null,lastWinW=414,lastKey='';function clamp(v,min,max,def){const n=Number(v);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):def;}function readPrefs(){enabled=Boolean(pref('enabled')??true);notchWidth=clamp(pref('notchWidth')??224,180,280,224);topOffset=clamp(pref('topOffset')??0,-10,24,0);expandedHeight=clamp(pref('expandedHeight')??104,64,180,104);animDuration=clamp(pref('animDuration')??36,18,70,36)/100;}function springCurve(from,to,expand){const t=expand?[0,.18,.52,.84,1.06,.98,1.01,1]:[0,.26,.62,.88,.97,1];return t.map(k=>from+(to-from)*k);}function addKeyAnim(layer,keyPath,fromVal,toVal,duration,expand,key){try{const anim=cls('CAKeyframeAnimation').animationWithKeyPath_(keyPath);anim.setValues_(springCurve(fromVal,toVal,expand));anim.setDuration_(duration);anim.setCalculationMode_('linear');anim.setRemovedOnCompletion_(true);layer.removeAnimationForKey_(key);layer.addAnimation_forKey_(anim,key);}catch(e){log('DynamicNotch anim: '+e);}}function animateLabel(targetAlpha,duration){if(!label)return;const layer=label.layer();const cur=layer.presentationLayer()?layer.presentationLayer().opacity():label.alpha();label.setAlpha_(targetAlpha);addKeyAnim(layer,'opacity',cur,targetAlpha,duration*.75,targetAlpha>cur,'dn.label.alpha');}function applyFrame(winW,animated=true){if(!panel)return;lastWinW=winW;const targetW=expanded?Math.min(winW-24,360):notchWidth;const targetH=expanded?expandedHeight:32;const targetX=(winW-targetW)/2;const targetCx=targetX+targetW/2;const targetCy=topOffset+targetH/2;const layer=panel.layer();const pres=layer.presentationLayer();const curBounds=animated&&pres?pres.bounds():panel.bounds();const curPos=animated&&pres?pres.position():layer.position();const curW=(curBounds&&curBounds[2])||targetW;const curH=(curBounds&&curBounds[3])||targetH;const curX=(curPos&&curPos[0])||targetCx;const curY=(curPos&&curPos[1])||targetCy;panel.setBounds_([0,0,targetW,targetH]);layer.setPosition_([targetCx,targetCy]);layer.setCornerRadius_(expanded?24:16);if(label){label.setFrame_([14,expanded?40:6,targetW-28,24]);}if(animated&&(Math.abs(curW-targetW)>.5||Math.abs(curH-targetH)>.5||Math.abs(curX-targetCx)>.5||Math.abs(curY-targetCy)>.5)){addKeyAnim(layer,'bounds.size.width',curW,targetW,animDuration,expanded,'dn.w');addKeyAnim(layer,'bounds.size.height',curH,targetH,animDuration,expanded,'dn.h');addKeyAnim(layer,'position.x',curX,targetCx,animDuration,expanded,'dn.x');addKeyAnim(layer,'position.y',curY,targetCy,animDuration,expanded,'dn.y');animateLabel(expanded?1:0,animDuration);}else if(label){label.setAlpha_(expanded?1:0);}}function toggleExpand(){expanded=!expanded;applyFrame(lastWinW,true);}function mount(){readPrefs();if(!enabled){teardown();return;}const app=cls('UIApplication').sharedApplication();const wins=app?app.windows():null;if(!wins||!wins.count())return;let host=null,winW=414;for(let i=0;i<wins.count();i++){const w=wins.objectAtIndex_(i);const b=w.bounds();if(b&&b[2]>=375&&b[3]>=667&&!w.isHidden()){host=w;winW=b[2];break;}}if(!host)return;if(!panel){panel=cls('UIView').alloc().initWithFrame_([0,0,notchWidth,32]);panel.setBackgroundColor_(cls('UIColor').blackColor());panel.layer().setCornerRadius_(16);panel.layer().setMasksToBounds_(true);panel.setTag_(26083299);label=cls('UILabel').alloc().initWithFrame_([14,6,notchWidth-28,24]);label.setText_('Dynamic Notch · iPhone 11');label.setTextColor_(cls('UIColor').whiteColor());label.setTextAlignment_(1);label.setFont_(cls('UIFont').boldSystemFontOfSize_(13));label.setAlpha_(0);panel.addSubview_(label);whenGone(panel,'setHidden:',1);host.addSubview_(panel);log('DynamicNotch: mounted');}const key=[winW,notchWidth,topOffset,expandedHeight,expanded?1:0].join(':');if(key!==lastKey||!panel.superview()){lastKey=key;applyFrame(winW,false);}}function teardown(){if(panel){try{panel.removeFromSuperview();}catch(_){}panel=null;label=null;expanded=false;lastKey='';}}onPrefs(()=>{readPrefs();expanded=false;lastKey='';mount();});onSwitch((on)=>{enabled=Boolean(on);if(!enabled)teardown();else mount();});after(1.5,()=>{mount();});every(2.0,()=>{if(enabled)mount();});"
+    }
+  ]
+}
