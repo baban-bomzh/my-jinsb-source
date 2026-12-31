@@ -5,18 +5,73 @@
     {
       "id": "com.myname.duobar.islandlite",
       "name": "DuoBar Island Lite",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "author": "Me",
       "section": "Status Bar",
-      "description": "Анимация зарядки и таймера + обложка песни на базе _UIBatteryView.",
+      "description": "Динамический остров для iPhone с чёлкой: таймер, музыка, зарядка.",
       "prefs": [
-        { "key": "enabled", "title": "Включить", "kind": "switch", "default": true },
-        { "key": "timerActive", "title": "Запустить таймер", "kind": "switch", "default": false },
-        { "key": "timerSec", "title": "Таймер (сек)", "kind": "slider", "default": 120, "min": 15, "max": 900, "step": 15 },
-        { "key": "showArtwork", "title": "Показывать обложку", "kind": "switch", "default": true },
-        { "key": "testBanner", "title": "Принудительно показать", "kind": "switch", "default": true }
+        {
+          "key": "enabled",
+          "title": "Включить",
+          "kind": "switch",
+          "default": true
+        },
+        {
+          "key": "timerActive",
+          "title": "Запустить таймер",
+          "kind": "switch",
+          "default": false
+        },
+        {
+          "key": "timerSec",
+          "title": "Таймер (сек)",
+          "kind": "slider",
+          "default": 120,
+          "min": 15,
+          "max": 900,
+          "step": 15
+        },
+        {
+          "key": "showArtwork",
+          "title": "Показывать обложку",
+          "kind": "switch",
+          "default": true
+        },
+        {
+          "key": "testBanner",
+          "title": "Показывать в простое",
+          "kind": "switch",
+          "default": false
+        },
+        {
+          "key": "notchW",
+          "title": "Ширина чёлки",
+          "kind": "slider",
+          "default": 162,
+          "min": 140,
+          "max": 230,
+          "step": 1
+        },
+        {
+          "key": "notchH",
+          "title": "Высота чёлки",
+          "kind": "slider",
+          "default": 32,
+          "min": 28,
+          "max": 38,
+          "step": 1
+        },
+        {
+          "key": "wing",
+          "title": "Ширина крыльев",
+          "kind": "slider",
+          "default": 50,
+          "min": 40,
+          "max": 80,
+          "step": 1
+        }
       ],
-      "script": "let on=true,timerActive=false,timerCfg=120,leftSec=120,lastTick=0,showArtwork=true,forceShow=true,pill=null,artView=null,titleLbl=null,metaLbl=null,lastChg=false,lastTimerOn=false,lastTrack='',lastKey='';function safe(fn,tag){try{return fn();}catch(e){if(tag)log('DBI '+tag+': '+e);return null;}}function readPrefs(){const e=pref('enabled');on=e===undefined?true:Boolean(e);const ta=Boolean(pref('timerActive'));const cfg=Number(pref('timerSec'));const nextCfg=(cfg>=15&&cfg<=900)?cfg:120;if(nextCfg!==timerCfg){timerCfg=nextCfg;leftSec=nextCfg;lastTick=0;}if(ta&&!lastTimerOn){leftSec=timerCfg;lastTick=Date.now();}lastTimerOn=ta;timerActive=ta;const sa=pref('showArtwork');showArtwork=sa===undefined?true:Boolean(sa);const fs=pref('testBanner');forceShow=fs===undefined?true:Boolean(fs);}function findHost(){const bats=safe(()=>views('_UIBatteryView'),'views');if(!bats||!bats.length)return null;for(let i=0;i<bats.length;i++){const b=bats[i];const sup=safe(()=>b.superview());if(sup)return sup;}return null;}function ensurePill(host){if(pill&&safe(()=>pill.superview()))return;pill=null;const UIColor=cls('UIColor'),UIFont=cls('UIFont');pill=safe(()=>cls('UIView').alloc().initWithFrame_([102,4,210,36]),'alloc');if(!pill)return;safe(()=>{pill.setBackgroundColor_(UIColor.blackColor());pill.setUserInteractionEnabled_(false);pill.layer().setCornerRadius_(18);pill.layer().setMasksToBounds_(true);pill.setTag_(26083501);artView=cls('UIImageView').alloc().initWithFrame_([6,5,26,26]);artView.layer().setCornerRadius_(6);artView.layer().setMasksToBounds_(true);artView.setContentMode_(2);pill.addSubview_(artView);titleLbl=cls('UILabel').alloc().initWithFrame_([38,4,164,16]);titleLbl.setTextColor_(UIColor.whiteColor());titleLbl.setFont_(UIFont.boldSystemFontOfSize_(12));titleLbl.setTextAlignment_(0);pill.addSubview_(titleLbl);metaLbl=cls('UILabel').alloc().initWithFrame_([38,19,164,13]);metaLbl.setTextColor_(UIColor.lightGrayColor());metaLbl.setFont_(UIFont.systemFontOfSize_(10.5));metaLbl.setTextAlignment_(0);pill.addSubview_(metaLbl);whenGone(pill,'setHidden:',1);host.addSubview_(pill);log('DBI mounted ok');},'ui');}function battState(){return safe(()=>{const dev=cls('UIDevice').currentDevice();dev.setBatteryMonitoringEnabled_(true);const lvl=Number(dev.batteryLevel());const st=Number(dev.batteryState());return{pct:lvl>=0?Math.round(lvl*100):-1,chg:st===2||st===3};})||{pct:-1,chg:false};}function nowPlaying(){return safe(()=>{const center=cls('MPNowPlayingInfoCenter').defaultCenter();const info=center?center.nowPlayingInfo():null;if(!info)return null;const title=info.objectForKey_('kMRMediaRemoteNowPlayingInfoTitle')||info.objectForKey_('title');const artist=info.objectForKey_('kMRMediaRemoteNowPlayingInfoArtist')||info.objectForKey_('artist');const art=info.objectForKey_('kMRMediaRemoteNowPlayingInfoArtwork')||info.objectForKey_('artwork');let img=null;if(art){img=safe(()=>art.imageWithSize_([64,64]))||safe(()=>art.bounds?cls('UIImage').alloc().initWithCGImage_(art.CGImage()):null);}return title?{title:String(title),artist:artist?String(artist):'',img}:null;});}function fmt(sec){const m=Math.floor(sec/60),s=sec%60;return (m<10?'0'+m:m)+':'+(s<10?'0'+s:s);}function playAnim(expand){if(!pill)return;safe(()=>{const w=expand?296:210,h=expand?54:36,x=(414-w)/2,y=expand?8:4;pill.setFrame_([x,y,w,h]);if(artView)artView.setFrame_([8,expand?9:5,expand?36:26,expand?36:26]);if(titleLbl)titleLbl.setFrame_([expand?52:38,expand?9:4,w-(expand?64:48),18]);if(metaLbl)metaLbl.setFrame_([expand?52:38,expand?28:19,w-(expand?64:48),15]);const layer=pill.layer();const sc=cls('CAKeyframeAnimation').animationWithKeyPath_('transform.scale.xy');if(sc){sc.setValues_(expand?[0.9,1.06,1,1.02,1]:[1.03,0.97,1]);sc.setDuration_(0.4);layer.removeAnimationForKey_('dbi.sc');layer.addAnimation_forKey_(sc,'dbi.sc');}},'anim');}function teardown(){if(pill)safe(()=>pill.removeFromSuperview());pill=null;artView=null;titleLbl=null;metaLbl=null;lastKey='';}function tick(force){readPrefs();if(!on){teardown();return;}const now=Date.now();if(timerActive){if(lastTick){const dt=Math.floor((now-lastTick)/1000);if(dt>0){leftSec=Math.max(0,leftSec-dt);lastTick+=dt*1000;if(leftSec===0)timerActive=false;}}else{lastTick=now;}}else{lastTick=0;}const host=findHost();if(!host){if(lastKey!=='NOHOST'){log('DBI no host');lastKey='NOHOST';}return;}ensurePill(host);const batt=battState();const media=nowPlaying();const chgTrig=batt.chg&&!lastChg;const trkTrig=Boolean(media&&media.title!==lastTrack);lastChg=batt.chg;if(media)lastTrack=media.title;const pctTxt=batt.pct>=0?(batt.pct+'%'):'—';let title='Островок',meta=pctTxt,expand=false;if(timerActive){title='Таймер '+fmt(leftSec);meta=batt.chg?(pctTxt+' · Зарядка'):('Батарея '+pctTxt);expand=true;}else if(batt.chg){title='Зарядка '+pctTxt;meta='Подключено';expand=true;}else if(media){title=media.title;meta=media.artist||'Плеер';expand=trkTrig;}else if(forceShow){title='Батарея '+pctTxt;meta='Ожидание трека / таймера';}else{teardown();return;}const hasArt=Boolean(showArtwork&&media&&media.img);const key=[title,meta,expand?1:0,hasArt?1:0].join('|');if(key!==lastKey||force||chgTrig||trkTrig){lastKey=key;safe(()=>{if(titleLbl)titleLbl.setText_(title);if(metaLbl)metaLbl.setText_(meta);if(artView){if(hasArt){artView.setImage_(media.img);artView.setHidden_(false);}else{artView.setHidden_(true);}}playAnim(expand||chgTrig);},'upd');}}safe(()=>hook('_UIBatteryView','didMoveToWindow',(v,orig)=>{orig();if(on)after(0.2,()=>tick(true));}),'hook');onPrefs(()=>{lastKey='';tick(true);});onSwitch(v=>{on=Boolean(v);lastKey='';tick(true);});after(1.5,()=>{tick(true);});every(2.5,()=>{if(on)tick(false);});"
+      "script": "// DuoBar Island Lite 0.7.0 — остров под чёлку. jinsb, iOS 27.0–27.2.1.\nconst TICK = 1.0, PEEK_MS = 3500, DONE_MS = 4000;\nconst cfg = {};\nlet win = null, pill = null, art = null, lbl = null, rlbl = null;\nlet endAt = 0, doneUntil = 0, peekUntil = 0, wasTimer = false, wasChg = false;\nlet track = '', shape = '', lastW = 0, lastH = 0, lastErr = '';\n\nfunction safe(fn, tag) {\n  try { return fn(); } catch (e) {\n    const m = tag + ': ' + e;\n    if (tag && m !== lastErr) { lastErr = m; log('DBI ' + m); }\n    return null;\n  }\n}\nfunction num(key, def) { const v = Number(pref(key)); return v > 0 ? v : def; }\nfunction flag(key, def) { const v = pref(key); return v === undefined ? def : Boolean(v); }\n\nfunction readPrefs() {\n  cfg.on = flag('enabled', true);\n  cfg.sec = num('timerSec', 120);\n  cfg.art = flag('showArtwork', true);\n  cfg.idle = flag('testBanner', false);\n  cfg.notchW = num('notchW', 162);\n  cfg.notchH = num('notchH', 32);\n  cfg.wing = num('wing', 50);\n  const t = flag('timerActive', false);\n  if (t && !wasTimer) { endAt = Date.now() + cfg.sec * 1000; peekUntil = Date.now() + PEEK_MS; }\n  if (!t) { endAt = 0; doneUntil = 0; }\n  wasTimer = t;\n}\n\n// NEED: формат CGRect в мосте jinsb не подтверждён — если остров не по центру, смотри \"DBI rect\" в логе\nfunction screenW() {\n  const r = safe(() => cls('UIScreen').mainScreen().bounds(), 'bounds');\n  const w = r && Number((r.size && r.size.width) || r.width || (Array.isArray(r[1]) ? r[1][0] : r[2]));\n  if (w > 300 && w < 500) return w;\n  safe(() => { throw JSON.stringify(r); }, 'rect');\n  return 390;\n}\n\nfunction label(align, size) {\n  const l = cls('UILabel').alloc().initWithFrame_([0, 0, 10, 10]);\n  l.setTextColor_(cls('UIColor').whiteColor());\n  l.setFont_(cls('UIFont').boldSystemFontOfSize_(size));\n  l.setTextAlignment_(align);\n  pill.addSubview_(l);\n  return l;\n}\n\nfunction mount() {\n  if (win) return true;\n  const bats = safe(() => views('_UIBatteryView'), 'views') || [];\n  let scene = null;\n  for (let i = 0; i < bats.length && !scene; i++) scene = safe(() => bats[i].window().windowScene());\n  if (!scene) return false;\n  safe(() => {\n    const w = cls('UIWindow').alloc().initWithWindowScene_(scene);\n    w.setWindowLevel_(1100);                 // над статусбаром\n    w.setUserInteractionEnabled_(false);     // касания проходят насквозь\n    w.setBackgroundColor_(cls('UIColor').clearColor());\n\n    pill = cls('UIView').alloc().initWithFrame_([0, 0, cfg.notchW, cfg.notchH]);\n    pill.setBackgroundColor_(cls('UIColor').blackColor());\n    pill.layer().setMasksToBounds_(true);\n    pill.layer().setMaskedCorners_(12);      // только нижние углы\n    safe(() => pill.layer().setAnchorPoint_([0.5, 0]), 'anchor');  // растёт от чёлки вниз\n\n    art = cls('UIImageView').alloc().initWithFrame_([0, 0, 10, 10]);\n    art.layer().setCornerRadius_(6);\n    art.layer().setMasksToBounds_(true);\n    art.setContentMode_(2);\n    pill.addSubview_(art);\n    lbl = label(0, 13);\n    rlbl = label(2, 13);\n\n    w.addSubview_(pill);\n    w.setHidden_(false);\n    whenGone(w, 'setHidden:', 1);\n    win = w;\n    log('DBI mounted');\n  }, 'mount');\n  return Boolean(win);\n}\n\nfunction battery() {\n  return safe(() => {\n    const d = cls('UIDevice').currentDevice();\n    d.setBatteryMonitoringEnabled_(true);\n    const l = Number(d.batteryLevel()), s = Number(d.batteryState());\n    return { pct: l >= 0 ? Math.round(l * 100) + '%' : '—', chg: s === 2 || s === 3 };\n  }, 'batt') || { pct: '—', chg: false };\n}\n\n// музыка чужих приложений лежит в SBMediaController; MPNowPlayingInfoCenter в SpringBoard пуст\n// NEED: селектор _nowPlayingInfo на iOS 27 проверить по \"DBI media\" в логе\nfunction nowPlaying() {\n  return safe(() => {\n    const m = cls('SBMediaController').sharedInstance();\n    if (!m || !Number(m.isPlaying())) return null;\n    const info = m.call('_nowPlayingInfo');\n    if (!info) return null;\n    const get = k => info.objectForKey_('kMRMediaRemoteNowPlayingInfo' + k);\n    const title = get('Title');\n    if (!title) return null;\n    const data = cfg.art ? get('ArtworkData') : null;\n    return {\n      title: String(title),\n      artist: String(get('Artist') || ''),\n      img: data ? safe(() => cls('UIImage').imageWithData_(data), 'art') : null\n    };\n  }, 'media');\n}\n\nfunction fmt(s) {\n  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');\n}\n\nfunction bounce(layer, axis, from) {\n  const a = cls('CAKeyframeAnimation').animationWithKeyPath_('transform.scale.' + axis);\n  a.setValues_([from, 1 + (1 - from) * 0.08, 1 - (1 - from) * 0.02, 1]);\n  a.setDuration_(0.45);\n  layer.addAnimation_forKey_(a, 'dbi.' + axis);\n}\n\n// mode: idle | compact | full\nfunction layout(mode, hasArt) {\n  const sw = screenW(), nw = cfg.notchW, nh = cfg.notchH, wing = cfg.wing;\n  let w = nw, h = nh, r = 20;\n  if (mode === 'compact') { w = nw + wing * 2; h = nh + 2; r = 16; }\n  if (mode === 'full') { w = sw - 24; h = nh + 54; r = 30; }\n  pill.setFrame_([(sw - w) / 2, 0, w, h]);\n  pill.layer().setCornerRadius_(r);\n  art.setHidden_(!(hasArt && mode !== 'idle'));\n  lbl.setHidden_(mode === 'idle');\n  rlbl.setHidden_(mode === 'idle');\n  if (mode === 'compact') {\n    art.setFrame_([14, (h - 22) / 2, 22, 22]);\n    lbl.setFrame_([14, 0, wing - 12, h]);          // левое крыло\n    rlbl.setFrame_([w - wing - 2, 0, wing - 10, h]); // правое крыло\n  } else if (mode === 'full') {\n    art.setFrame_([18, nh + 4, 40, 40]);\n    const x = hasArt ? 68 : 24;\n    lbl.setFrame_([x, nh + 12, w - x - 112, 24]);\n    rlbl.setFrame_([w - 112, nh + 12, 88, 24]);\n  }\n  if (lastW && (w !== lastW || h !== lastH)) {\n    safe(() => { bounce(pill.layer(), 'x', lastW / w); bounce(pill.layer(), 'y', lastH / h); }, 'anim');\n  }\n  lastW = w; lastH = h;\n}\n\nfunction teardown() {\n  if (win) safe(() => win.setHidden_(true));\n  win = pill = art = lbl = rlbl = null;\n  shape = ''; lastW = lastH = 0;\n}\n\nfunction tick() {\n  readPrefs();\n  if (!cfg.on) { teardown(); return; }\n  if (!mount()) { safe(() => { throw 'no scene'; }, 'host'); return; }\n\n  const now = Date.now(), b = battery(), m = nowPlaying();\n  if (b.chg && !wasChg) peekUntil = now + PEEK_MS;\n  if (m && m.title !== track) peekUntil = now + PEEK_MS;\n  wasChg = b.chg;\n  if (m) track = m.title;\n\n  if (endAt && now >= endAt) { endAt = 0; doneUntil = now + DONE_MS; }\n  const left = endAt ? Math.ceil((endAt - now) / 1000) : 0;\n  const peek = now < peekUntil;\n\n  let mode = 'idle', L = '', R = '', img = null;\n  if (now < doneUntil) { mode = 'full'; L = 'Таймер'; R = 'Готово'; }\n  else if (left) {\n    mode = peek ? 'full' : 'compact';\n    img = m && m.img;\n    L = peek ? 'Таймер' : (img ? '' : '⏱');\n    R = fmt(left);\n  } else if (b.chg && peek) { mode = 'full'; L = 'Зарядка'; R = b.pct; }\n  else if (m) {\n    mode = peek ? 'full' : 'compact';\n    img = m.img;\n    L = peek ? m.title + (m.artist ? ' — ' + m.artist : '') : (img ? '' : '♫');\n    R = peek ? '' : '▮▯▮';\n  } else if (b.chg) { mode = 'compact'; L = '⚡'; R = b.pct; }\n  else if (cfg.idle) { mode = 'compact'; L = '•'; R = b.pct; }\n\n  safe(() => {\n    lbl.setText_(L);\n    rlbl.setText_(R);\n    if (img) art.setImage_(img);\n    const next = [mode, img ? 1 : 0, cfg.notchW, cfg.notchH, cfg.wing].join('|');\n    if (next !== shape) { layout(mode, Boolean(img)); shape = next; }\n  }, 'upd');\n}\n\nonPrefs(() => tick());\nonSwitch(() => tick());\nafter(1.5, () => tick());\nevery(TICK, () => tick());\n"
     }
   ]
 }
